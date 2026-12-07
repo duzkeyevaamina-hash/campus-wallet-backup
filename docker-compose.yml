@@ -1,0 +1,76 @@
+# Campus Wallet - single-node endterm system
+# Start:  docker compose up -d --build
+# ${...} values come from the .env file (copy .env.example -> .env). .env is never committed.
+
+name: campus-wallet
+
+x-app-env: &app-env
+  MINIO_ENDPOINT: http://minio:9000
+  S3_ACCESS_KEY: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
+  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+  ORIGINALS_BUCKET: ${ORIGINALS_BUCKET:-campus-originals}
+  BACKUP_BUCKET: ${BACKUP_BUCKET:-campus-backups}
+  CATALOGUE_PATH: /data/catalogue.db
+  MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-10485760}
+  AUTO_BACKUP: ${AUTO_BACKUP:-true}
+  API_URL: http://localhost:8000
+
+services:
+  minio:
+    # MinIO removed its own images from Docker Hub/Quay in 2026; Chainguard's free build is the default.
+    # Override with MINIO_IMAGE in .env if your lab uses another image.
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:9000:9000"   # S3 API, reachable only from this machine
+      - "127.0.0.1:9001:9001"   # web console
+    volumes:
+      - minio-data:/data
+
+  # one-shot: waits for MinIO, creates private buckets, enables versioning on backups
+  storage-init:
+    build: .
+    image: campus-wallet-app:local
+    command: ["python", "-m", "app.init_storage"]
+    environment: *app-env
+    depends_on:
+      - minio
+    restart: "no"
+
+  api:
+    build: .
+    image: campus-wallet-app:local
+    environment: *app-env
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - catalogue-data:/data
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    build: .
+    image: campus-wallet-app:local
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *app-env
+      WORKER_ID: worker-1
+      WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-2}
+    volumes:
+      - catalogue-data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  minio-data:
+  catalogue-data:

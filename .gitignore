@@ -1,0 +1,23 @@
+# secrets
+.env
+*.env
+!.env.example
+
+# local data
+data/
+*.db
+*.db-wal
+*.db-shm
+downloads/
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/
