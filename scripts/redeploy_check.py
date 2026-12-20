@@ -2,7 +2,8 @@
 
 1. snapshot: counts + SHA-256 digest of every ledger entry, reconciliation, one receipt
 2. docker compose down        (containers and network removed, named volumes KEPT)
-3. docker compose up -d       (fresh containers on the same volumes)
+3. fresh containers on the same volumes: the 3 yb nodes are started together (cluster_up in _client.py;
+   plain `docker compose up -d` would wait for yb1 alone, which cannot get a Raft majority), then the rest
 4. wait until the API is healthy, take the snapshot again, verify the receipt, make a new transfer
 5. before == after  ->  nothing was lost
 
@@ -15,7 +16,7 @@ from __future__ import annotations
 import argparse
 import time
 
-from _client import (RUN_ID, Api, compose, ensure, make_funded_accounts, new_key, now_iso, save_json, stamp,
+from _client import (RUN_ID, Api, cluster_up, compose, ensure, make_funded_accounts, new_key, now_iso, save_json, stamp,
                      wait_healthy, wait_until_quiet)
 
 
@@ -44,9 +45,8 @@ def main() -> None:
         compose("down", capture=False)
         timings["down_s"] = round(time.time() - t, 1)
         t = time.time()
-        print("docker compose up -d ...")
-        compose("up", "-d", capture=False)
-        timings["up_command_s"] = round(time.time() - t, 1)
+        print("starting the stack again (all three yb nodes together, then the rest) ...")
+        timings["up_command_s"] = cluster_up()
         timings["until_healthy_s"] = round(wait_healthy(api, 420) + timings["up_command_s"], 1)
         print(f"stack healthy again after {timings['until_healthy_s']} s")
     else:

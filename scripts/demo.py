@@ -19,7 +19,7 @@ import requests
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.hashing import sha256_bytes  # noqa: E402
 
-API = os.getenv("API_URL", "http://localhost:8000")
+API = os.getenv("API_URL", "http://127.0.0.1:8000")
 AUTH = {"X-Admin-Token": os.getenv("ADMIN_TOKEN", "")}
 GREEN, RED, BOLD, END = "\033[92m", "\033[91m", "\033[1m", "\033[0m"
 

@@ -15,7 +15,7 @@ reference files. The table at the end maps each lab command to its equivalent he
 ## Architecture
 
 ```
-                          http://localhost:8000  (Swagger: /docs)   X-Admin-Token on every write
+                          http://127.0.0.1:8000  (Swagger: /docs)   X-Admin-Token on every write
   client / scripts ───────────────────────────────► api (FastAPI)
                                                      │ transfer = ONE transaction:
                                                      │  idempotency check → lock 2 accounts (sorted) → balance check
@@ -69,8 +69,22 @@ copy .env.example .env      # set RUN_ID (your own!), ADMIN_TOKEN, MINIO_ROOT_PA
 docker compose down -v      # ONLY if you started an older version before: wipes old test data
 docker compose up -d --build                 # first start 2-4 min: the 3 DB nodes join one by one
 docker compose ps                            # yb1-3, minio, api, backup-worker-1/2 up; db-init, storage-init exited (0)
-curl.exe http://localhost:8000/health        # status ok + your RUN_ID
+curl.exe http://127.0.0.1:8000/health        # status ok + your RUN_ID
 ```
+
+**Starting again later** (after `docker compose down`, a reboot, or an `up` that failed with
+"container campus-wallet-yb1-1 is unhealthy"): use
+
+```powershell
+python scripts/cluster_up.py                 # starts yb1, yb2, yb3 together, waits until healthy, then the rest
+```
+
+Why: in `docker-compose.yml` yb2 waits for yb1 to be healthy (needed for the very first start, when yb1 is the
+only master). Once the cluster has three masters, yb1 alone has no Raft majority (needs 2 of 3), never becomes
+healthy, and plain `docker compose up -d` waits ~5 minutes and fails.
+
+Use `127.0.0.1`, not `localhost`, on Windows: `localhost` first tries IPv6 `::1`, the ports are bound to IPv4
+only, and every new connection loses ~2 s (measured: see "Lessons learned").
 
 In PowerShell, load the token once for curl: `$T = (Select-String '^ADMIN_TOKEN=' .env).Line.Split('=',2)[1]`.
 The Python scripts read `ADMIN_TOKEN` and `RUN_ID` from `.env` by themselves.
@@ -81,9 +95,9 @@ The Python scripts read `ADMIN_TOKEN` and `RUN_ID` from `.env` by themselves.
 ```powershell
 docker compose exec yb1 bin/ysqlsh -h yb1 -U yugabyte -d yugabyte -c "SELECT host,port,node_type,cloud,region,zone FROM yb_servers() ORDER BY host;"
 docker compose exec yb1 bin/yugabyted status --base_dir=/home/yugabyte/yb_data     # Replication Factor: 3
-curl.exe http://localhost:8000/cluster
+curl.exe http://127.0.0.1:8000/cluster
 ```
-Tablet leaders: YugabyteDB UI http://localhost:15433 (Tablets view) or the master UI http://localhost:7000.
+Tablet leaders: YugabyteDB UI http://127.0.0.1:15433 (Tablets view) or the master UI http://127.0.0.1:7000.
 If the status shows RF 1, run `docker compose exec yb1 bin/yugabyted configure data_placement --rf=3 --base_dir=/home/yugabyte/yb_data`.
 
 **B2–B4, B7. Live demo** (accounts → transfer → idempotent retry → last-balance race → receipt → backup → loss + restore → reconciliation)
@@ -93,22 +107,22 @@ python scripts/final_demo.py        # Enter between steps; --no-pause for one go
 
 **B2–B3 by hand with curl** (amounts are strings in KZT)
 ```powershell
-curl.exe -X POST localhost:8000/accounts -H "X-Admin-Token: $T" -H "Content-Type: application/json" -d '{\"owner_name\":\"Alice\",\"initial_balance\":\"1000.00\"}'
-curl.exe -X POST localhost:8000/accounts -H "X-Admin-Token: $T" -H "Content-Type: application/json" -d '{\"owner_name\":\"Bob\",\"initial_balance\":\"100.00\"}'
-curl.exe -i -X POST localhost:8000/transfers -H "X-Admin-Token: $T" -H "Idempotency-Key: pay-RUNID-001" -H "Content-Type: application/json" -d '{\"from_account\":\"<alice>\",\"to_account\":\"<bob>\",\"amount\":\"25.00\"}'
+curl.exe -X POST 127.0.0.1:8000/accounts -H "X-Admin-Token: $T" -H "Content-Type: application/json" -d '{\"owner_name\":\"Alice\",\"initial_balance\":\"1000.00\"}'
+curl.exe -X POST 127.0.0.1:8000/accounts -H "X-Admin-Token: $T" -H "Content-Type: application/json" -d '{\"owner_name\":\"Bob\",\"initial_balance\":\"100.00\"}'
+curl.exe -i -X POST 127.0.0.1:8000/transfers -H "X-Admin-Token: $T" -H "Idempotency-Key: pay-RUNID-001" -H "Content-Type: application/json" -d '{\"from_account\":\"<alice>\",\"to_account\":\"<bob>\",\"amount\":\"25.00\"}'
 # run the transfer again: HTTP 200, Idempotent-Replayed: true, same transfer id, money moved once
-curl.exe localhost:8000/accounts
-curl.exe localhost:8000/ledger/<transfer_id>          # one DEBIT and one CREDIT
-curl.exe localhost:8000/transfers/<transfer_id>       # receipt state PENDING → UPLOADED → BACKED_UP, status RECEIPT_READY
+curl.exe 127.0.0.1:8000/accounts
+curl.exe 127.0.0.1:8000/ledger/<transfer_id>          # one DEBIT and one CREDIT
+curl.exe 127.0.0.1:8000/transfers/<transfer_id>       # receipt state PENDING → UPLOADED → BACKED_UP, status RECEIPT_READY
 ```
 
 **B4. Receipt and its backup**
 ```powershell
-curl.exe localhost:8000/transfers/<transfer_id>/receipt                      # the JSON receipt
-curl.exe -L localhost:8000/files/<receipt_file_id>/download/original -o receipt-original.json
-curl.exe -L localhost:8000/files/<receipt_file_id>/download/backup -o receipt-backup.json
+curl.exe 127.0.0.1:8000/transfers/<transfer_id>/receipt                      # the JSON receipt
+curl.exe -L 127.0.0.1:8000/files/<receipt_file_id>/download/original -o receipt-original.json
+curl.exe -L 127.0.0.1:8000/files/<receipt_file_id>/download/backup -o receipt-backup.json
 Get-FileHash receipt-original.json, receipt-backup.json -Algorithm SHA256
-curl.exe localhost:8000/transfers/<transfer_id>/receipt/verify               # regenerated = catalogue = original = backup
+curl.exe 127.0.0.1:8000/transfers/<transfer_id>/receipt/verify               # regenerated = catalogue = original = backup
 ```
 
 **B5. Worker crash + lease recovery**
@@ -125,13 +139,13 @@ python scripts/raft_experiment.py --target yb2                   # the lab's cho
 
 **B7. Reconciliation + tests**
 ```powershell
-curl.exe http://localhost:8000/wallet/reconcile
+curl.exe http://127.0.0.1:8000/wallet/reconcile
 docker compose exec api pytest -v        # unit (SQLite + YugabyteDB catalogue), wallet tests, integration tests
 ```
 
 **B8. Redeploy, data survives**
 ```powershell
-python scripts/redeploy_check.py   # snapshot → docker compose down → up -d → snapshot; ledger SHA-256 must match
+python scripts/redeploy_check.py   # snapshot → docker compose down → cluster_up → snapshot; ledger SHA-256 must match
 ```
 Never use `docker compose down -v` once you have real results: `-v` deletes the volumes.
 
@@ -217,6 +231,22 @@ docker compose exec api pytest -m integration -v     # real stack over HTTP
 * The app uses the default YSQL user and the MinIO root keys. That is acceptable only because every port is
   bound to 127.0.0.1 and writes need the admin token.
 * Load numbers come from one laptop running 9 containers.
+* A full restart of an existing cluster needs `scripts/cluster_up.py` (see Quick start); plain
+  `docker compose up -d` deadlocks on the `depends_on: service_healthy` chain.
+
+## Lessons learned (found while running the experiments)
+
+1. **Read restart under load.** `/wallet/reconcile` ran 7 queries in one REPEATABLE READ transaction while the
+   workers kept writing; YugabyteDB answered `40001 Restart read required` (clock skew between nodes) on every
+   retry. Fix: read-only checks use `SERIALIZABLE READ ONLY DEFERRABLE`, as the YugabyteDB docs recommend
+   (it waits out the max clock skew once and then reads without restarts).
+2. **Restarting two nodes.** `docker compose start yb2` waited for yb1 to be healthy, yb1 could not be healthy
+   without yb2: the experiment script hung. Fix: start killed nodes with plain `docker start`.
+3. **Full restart.** Same chain after `docker compose down`: fixed by `scripts/cluster_up.py`.
+4. **The 2-second tail was the client.** The first load test showed p99 ≈ 2.1 s even with one client; the API logs
+   had no retries, and the number of slow requests equalled the number of clients (one per new connection).
+   Windows tried `localhost` → IPv6 `::1` first. With `127.0.0.1`: p99 73 / 191 / 472 ms instead of ~2150 ms,
+   throughput 27 / 47 / 49 instead of 12.5 / 17.9 / 17.8 transfers/s. Both runs are kept in `evidence/`.
 
 ## Lab command → this repository
 

@@ -192,3 +192,42 @@ def kzt(tiyn: int) -> str:
 def service_of_worker(worker_id: str) -> str:
     """WORKER_ID worker-1 runs in the Compose service backup-worker-1."""
     return f"backup-{worker_id}"
+
+
+YB_NODES = ("yb1", "yb2", "yb3")
+
+
+def container_id(service: str) -> str:
+    return compose("ps", "-a", "-q", service, check=False).stdout.strip()
+
+
+def cluster_up(timeout: float = 420) -> float:
+    """Start the whole stack on EXISTING volumes without the depends_on deadlock.
+
+    `docker compose up -d` starts yb2 only after yb1 is healthy. On a fresh cluster that is fine
+    (yb1 is the only master at first). But a cluster that already has three masters needs a Raft
+    majority (2 of 3) before yb1 can serve SQL, so yb1 never becomes healthy alone and compose waits
+    for ever. So: create the containers, start all three nodes TOGETHER with plain `docker start`
+    (ignores depends_on), wait until all three are healthy, then let compose start the rest.
+    Returns the seconds it took."""
+    t0 = time.time()
+    compose("up", "-d", "--no-start")                      # create containers + network, start nothing
+    ids = [container_id(n) for n in YB_NODES]
+    if not all(ids):
+        raise SystemExit(f"yb containers not found: {dict(zip(YB_NODES, ids))}")
+    subprocess.run(["docker", "start", *ids], check=True, capture_output=True, text=True, timeout=120)
+    print("  started yb1, yb2, yb3 together; waiting until all three are healthy ...")
+    while True:
+        states = []
+        for cid in ids:
+            r = subprocess.run(["docker", "inspect", "-f", "{{.State.Health.Status}}", cid],
+                               capture_output=True, text=True, timeout=30)
+            states.append(r.stdout.strip())
+        if all(s == "healthy" for s in states):
+            break
+        if time.time() - t0 > timeout:
+            raise SystemExit(f"yb nodes not healthy after {timeout}s: {dict(zip(YB_NODES, states))}")
+        time.sleep(3)
+    print(f"  all three nodes healthy after {time.time() - t0:.1f} s; starting the rest ...")
+    compose("up", "-d", capture=False)
+    return round(time.time() - t0, 1)
