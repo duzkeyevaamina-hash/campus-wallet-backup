@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import random
 import re
+import subprocess
 import threading
 import time
 from collections import defaultdict
@@ -157,6 +158,21 @@ def reconcile_with_retry(api, attempts: int = 12, pause: float = 5.0) -> dict:
     print("  WARNING: reconcile never returned a report; saving the results anyway")
     return {"ok": None, "checks": None, "error": {"status": last[0], "body": last[1]} if last else None}
 
+
+def start_node(service: str, check: bool = True) -> None:
+    """Start a killed node with plain `docker start`, NOT `docker compose start`.
+    compose start honours depends_on (yb2 waits for yb1 healthy, yb3 for yb2): after a two-node
+    failure the first restarted node cannot become healthy alone, so compose would wait for ever
+    and the second node would never start. docker start ignores depends_on."""
+    cid = compose("ps", "-a", "-q", service, check=False).stdout.strip()
+    if not cid:
+        if check:
+            raise SystemExit(f"no container found for service {service}")
+        return
+    proc = subprocess.run(["docker", "start", cid], capture_output=True, text=True, timeout=60)
+    if check and proc.returncode != 0:
+        raise SystemExit(f"docker start {service} failed: {proc.stderr.strip()}")
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--scenario", choices=["one-node", "two-nodes"], default="one-node")
@@ -195,7 +211,7 @@ def main() -> None:
     finally:
         load.stop.set()
         for v in victims:  # whatever happened, never leave a node down
-            compose("start", v, check=False)
+            start_node(v, check=False)
 
 
 def run_failure(args, load: Load, victims: list[str], survivors: list[str], api: Api, before: dict) -> None:
@@ -211,7 +227,7 @@ def run_failure(args, load: Load, victims: list[str], survivors: list[str], api:
 
     t_restart = round(time.time() - load.t0, 2)
     for v in victims:
-        compose("start", v)
+        start_node(v)
     print(f"  t={t_restart}s  STARTED {victims} again")
     time.sleep(args.after)
     load.stop.set()
