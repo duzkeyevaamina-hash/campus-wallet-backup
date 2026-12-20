@@ -1,26 +1,104 @@
-# Campus Wallet - single-node endterm system
-# Start:  docker compose up -d --build
-# ${...} values come from the .env file (copy .env.example -> .env). .env is never committed.
+# Campus Wallet - integrated final system (one machine, 9 containers)
+#
+#   yb1, yb2, yb3      YugabyteDB cluster, replication factor 3 (Raft). Survives 1 node failure.
+#   db-init            one-shot: waits for the cluster, creates tables + the test database
+#   minio              S3 storage for receipts/files (endterm)
+#   storage-init       one-shot: private buckets, versioning on backups (endterm)
+#   api                FastAPI on http://localhost:8000 (Swagger at /docs)
+#   backup-worker-1/2  workers: generate receipts from the outbox + back up files (lease recovery demo)
+#
+# Start:     docker compose up -d --build        (the lab's "--profile cluster" also works; everything is on by default)
+# Redeploy:  docker compose down && docker compose up -d     (NO -v: volumes keep the data)
+# ${...} values come from .env (copy .env.example -> .env). .env is never committed.
 
 name: campus-wallet
 
 x-app-env: &app-env
+  RUN_ID: ${RUN_ID:?set RUN_ID in .env (e.g. CWFB-DUZKEYEVA-RUN01)}
+  ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in .env}
   MINIO_ENDPOINT: http://minio:9000
   S3_ACCESS_KEY: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
   S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
   ORIGINALS_BUCKET: ${ORIGINALS_BUCKET:-campus-originals}
   BACKUP_BUCKET: ${BACKUP_BUCKET:-campus-backups}
-  CATALOGUE_PATH: /data/catalogue.db
   MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-10485760}
   AUTO_BACKUP: ${AUTO_BACKUP:-true}
   API_URL: http://localhost:8000
+  # all three nodes; libpq picks one at random and moves on if a node is down.
+  # statement_timeout=10s: without a Raft majority a statement fails instead of hanging forever
+  DATABASE_URL: postgresql://${YSQL_USER:-yugabyte}:${YSQL_PASSWORD:-yugabyte}@yb1:5433,yb2:5433,yb3:5433/yugabyte?load_balance_hosts=random&connect_timeout=3&options=-c%20statement_timeout%3D10000
+  TEST_DATABASE_URL: postgresql://${YSQL_USER:-yugabyte}:${YSQL_PASSWORD:-yugabyte}@yb1:5433,yb2:5433,yb3:5433/campus_test?load_balance_hosts=random&connect_timeout=3&options=-c%20statement_timeout%3D10000
+  JOB_LEASE_SECONDS: ${JOB_LEASE_SECONDS:-15}
+
+x-yb-node: &yb-node
+  image: ${YB_IMAGE:-yugabytedb/yugabyte:2026.1.3.2-b1}   # the lab's pinned version, same on every node
+  # no restart policy on purpose: a node we kill in the Raft experiment stays down until we start it
+  healthcheck:
+    test: ["CMD-SHELL", "postgres/bin/pg_isready -h $$(hostname) -p 5433"]
+    interval: 5s
+    timeout: 5s
+    retries: 60
+    start_period: 20s
 
 services:
+  # ------------------------------------------------------------------ YugabyteDB (3 nodes)
+  yb1:
+    <<: *yb-node
+    hostname: yb1
+    command: ["bin/yugabyted", "start", "--background=false", "--advertise_address=yb1",
+              "--base_dir=/home/yugabyte/yb_data",
+              "--tserver_flags=${YB_TSERVER_FLAGS:-memory_limit_hard_bytes=1073741824}",
+              "--master_flags=${YB_MASTER_FLAGS:-memory_limit_hard_bytes=536870912}"]
+    ports:
+      - "127.0.0.1:5433:5433"     # YSQL (psql / DBeaver)
+      - "127.0.0.1:7000:7000"     # yb-master UI: Raft leaders, tablet servers
+      - "127.0.0.1:15433:15433"   # YugabyteDB UI
+    volumes:
+      - yb1-data:/home/yugabyte/yb_data
+
+  yb2:
+    <<: *yb-node
+    hostname: yb2
+    command: ["bin/yugabyted", "start", "--background=false", "--advertise_address=yb2", "--join=yb1",
+              "--base_dir=/home/yugabyte/yb_data",
+              "--tserver_flags=${YB_TSERVER_FLAGS:-memory_limit_hard_bytes=1073741824}",
+              "--master_flags=${YB_MASTER_FLAGS:-memory_limit_hard_bytes=536870912}"]
+    volumes:
+      - yb2-data:/home/yugabyte/yb_data
+    depends_on:
+      yb1:
+        condition: service_healthy
+
+  yb3:
+    <<: *yb-node
+    hostname: yb3
+    command: ["bin/yugabyted", "start", "--background=false", "--advertise_address=yb3", "--join=yb1",
+              "--base_dir=/home/yugabyte/yb_data",
+              "--tserver_flags=${YB_TSERVER_FLAGS:-memory_limit_hard_bytes=1073741824}",
+              "--master_flags=${YB_MASTER_FLAGS:-memory_limit_hard_bytes=536870912}"]
+    volumes:
+      - yb3-data:/home/yugabyte/yb_data
+    depends_on:
+      yb2:
+        condition: service_healthy
+
+  db-init:
+    build: .
+    image: campus-wallet-app:local
+    command: ["python", "-m", "app.init_db"]
+    environment: *app-env
+    depends_on:
+      yb1: {condition: service_healthy}
+      yb2: {condition: service_healthy}
+      yb3: {condition: service_healthy}
+    restart: "no"
+
+  # ------------------------------------------------------------------ object storage (endterm)
   minio:
     # MinIO removed its own images from Docker Hub/Quay in 2026; Chainguard's free build is the default.
-    # Override with MINIO_IMAGE in .env if your lab uses another image.
     image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
     command: ["server", "/data", "--console-address", ":9001"]
+    restart: unless-stopped
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
@@ -30,7 +108,6 @@ services:
     volumes:
       - minio-data:/data
 
-  # one-shot: waits for MinIO, creates private buckets, enables versioning on backups
   storage-init:
     build: .
     image: campus-wallet-app:local
@@ -40,24 +117,24 @@ services:
       - minio
     restart: "no"
 
+  # ------------------------------------------------------------------ application
   api:
     build: .
     image: campus-wallet-app:local
+    restart: unless-stopped
     environment: *app-env
     ports:
       - "127.0.0.1:8000:8000"
-    volumes:
-      - catalogue-data:/data
     depends_on:
-      storage-init:
-        condition: service_completed_successfully
+      db-init: {condition: service_completed_successfully}
+      storage-init: {condition: service_completed_successfully}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 5s
       timeout: 5s
-      retries: 12
+      retries: 24
 
-  worker:
+  backup-worker-1:
     build: .
     image: campus-wallet-app:local
     command: ["python", "-m", "app.worker"]
@@ -65,12 +142,22 @@ services:
       <<: *app-env
       WORKER_ID: worker-1
       WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-2}
-    volumes:
-      - catalogue-data:/data
     depends_on:
-      api:
-        condition: service_healthy
+      api: {condition: service_healthy}
+
+  backup-worker-2:
+    build: .
+    image: campus-wallet-app:local
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *app-env
+      WORKER_ID: worker-2
+      WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-2}
+    depends_on:
+      api: {condition: service_healthy}
 
 volumes:
+  yb1-data:
+  yb2-data:
+  yb3-data:
   minio-data:
-  catalogue-data:
