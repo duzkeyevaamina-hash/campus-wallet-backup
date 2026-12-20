@@ -19,8 +19,8 @@ def test_upload_stores_original_and_catalogue_row(service, storage):
     rec = upload(service)
     assert rec["sha256"] == sha256_bytes(PDF)
     assert rec["size_bytes"] == len(PDF)
-    assert rec["status"] == "uploaded"
-    assert rec["original_key"] == f"originals/{rec['id']}/receipt.pdf"
+    assert rec["status"] == "uploaded" and rec["run_id"] == "local"
+    assert rec["original_key"] == f"originals/local/{rec['id']}/receipt.pdf"
     assert storage.get_bytes("campus-originals", rec["original_key"]) == PDF
 
 
@@ -67,7 +67,7 @@ def test_worker_claims_job_creates_and_verifies_backup(service, catalogue, stora
     job = catalogue.list_jobs(rec["id"])[0]
     assert job["status"] == "done" and job["claimed_by"] == "w1" and job["attempts"] == 1
     backup = catalogue.latest_verified_backup(rec["id"])
-    assert backup["object_key"] == f"backups/{rec['id']}/{rec['sha256']}"
+    assert backup["object_key"] == f"backups/local/{rec['id']}/{rec['sha256']}"
     assert backup["sha256"] == rec["sha256"]
     assert storage.get_bytes("campus-backups", backup["object_key"]) == PDF
     assert catalogue.get_file(rec["id"])["status"] == "backed_up"

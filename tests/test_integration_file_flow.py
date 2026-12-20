@@ -13,6 +13,7 @@ import requests
 from app.hashing import sha256_bytes
 
 API = os.getenv("API_URL", "http://localhost:8000")
+AUTH = {"X-Admin-Token": os.getenv("ADMIN_TOKEN", "")}
 MINIO = os.getenv("MINIO_ENDPOINT", "http://localhost:9000")
 pytestmark = pytest.mark.integration
 
@@ -40,7 +41,7 @@ def test_upload_backup_loss_restore_byte_identical():
     expected = sha256_bytes(content)
 
     # 1. upload
-    r = requests.post(f"{API}/files", files={"file": ("receipt.txt", content, "text/plain")}, timeout=10)
+    r = requests.post(headers=AUTH, url=f"{API}/files", files={"file": ("receipt.txt", content, "text/plain")}, timeout=10)
     assert r.status_code == 201, r.text
     file = r.json()["file"]
     file_id = file["id"]
@@ -51,19 +52,19 @@ def test_upload_backup_loss_restore_byte_identical():
     assert anon.status_code == 403
 
     # 3. trigger backup (idempotent) and wait for the worker to verify it
-    assert requests.post(f"{API}/files/{file_id}/backup", timeout=5).status_code == 202
+    assert requests.post(headers=AUTH, url=f"{API}/files/{file_id}/backup", timeout=5).status_code == 202
     details = wait_for_verified_backup(file_id)
     backup = next(b for b in details["backups"] if b["verified"])
     assert backup["sha256"] == expected
     assert details["file"]["status"] == "backed_up"
 
     # 4. simulate loss of the original
-    r = requests.delete(f"{API}/files/{file_id}/original", timeout=5)
+    r = requests.delete(headers=AUTH, url=f"{API}/files/{file_id}/original", timeout=5)
     assert r.status_code == 200, r.text
     assert requests.get(f"{API}/files/{file_id}/content", timeout=5).status_code == 404
 
     # 5. restore and prove byte-identical
-    r = requests.post(f"{API}/files/{file_id}/restore", timeout=10)
+    r = requests.post(headers=AUTH, url=f"{API}/files/{file_id}/restore", timeout=10)
     assert r.status_code == 200, r.text
     result = r.json()
     assert result["byte_identical"] is True
@@ -81,7 +82,7 @@ def test_upload_backup_loss_restore_byte_identical():
     ({"wrong_field": ("a.txt", b"hi", "text/plain")}, 422),
 ])
 def test_invalid_uploads_fail_clearly(files, status):
-    r = requests.post(f"{API}/files", files=files, timeout=5)
+    r = requests.post(headers=AUTH, url=f"{API}/files", files=files, timeout=5)
     assert r.status_code == status, r.text
 
 
