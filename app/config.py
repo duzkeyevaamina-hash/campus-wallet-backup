@@ -32,6 +32,10 @@ class Settings:
     worker_poll_seconds: float
     job_lease_seconds: int
     max_job_attempts: int
+    database_url: str | None   # set -> catalogue + wallet in YugabyteDB; empty -> endterm SQLite mode
+    db_pool_max: int
+    run_id: str                # my unique run id: in /health, S3 keys, catalogue rows and receipts
+    admin_token: str | None    # required in X-Admin-Token on every write endpoint when set
 
 
 def load_settings() -> Settings:
@@ -49,4 +53,8 @@ def load_settings() -> Settings:
         worker_poll_seconds=float(_env("WORKER_POLL_SECONDS", "2")),
         job_lease_seconds=int(_env("JOB_LEASE_SECONDS", "60")),
         max_job_attempts=int(_env("MAX_JOB_ATTEMPTS", "3")),
+        database_url=os.getenv("DATABASE_URL") or None,
+        db_pool_max=int(_env("DB_POOL_MAX", "20")),
+        run_id=_env("RUN_ID", "CWFB-DEFAULT-RUN"),
+        admin_token=os.getenv("ADMIN_TOKEN") or None,
     )
