@@ -141,6 +141,22 @@ def longest_gap(records: list[dict], t_from: float, t_to: float) -> tuple[float,
 
 
 # ------------------------------------------------------------------ main
+
+def reconcile_with_retry(api, attempts: int = 12, pause: float = 5.0) -> dict:
+    """Right after a node restart the cluster may still be moving leaders; ask again until we get a JSON report."""
+    last = None
+    for i in range(1, attempts + 1):
+        status, body, _ = api.get("/wallet/reconcile")
+        if status == 200 and isinstance(body, dict) and "ok" in body:
+            if i > 1:
+                print(f"  reconcile answered on attempt {i}")
+            return body
+        last = (status, body if isinstance(body, dict) else str(body)[:300])
+        print(f"  reconcile attempt {i}: HTTP {status} {last[1]!r} - retrying in {pause:.0f}s")
+        time.sleep(pause)
+    print("  WARNING: reconcile never returned a report; saving the results anyway")
+    return {"ok": None, "checks": None, "error": {"status": last[0], "body": last[1]} if last else None}
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--scenario", choices=["one-node", "two-nodes"], default="one-node")
@@ -220,7 +236,7 @@ def run_failure(args, load: Load, victims: list[str], survivors: list[str], api:
         committed_anyway += s == 200
         s2, _, _ = api.post("/transfers", r["body"], key=r["key"])
         retry_codes[s2] += 1
-    _, report, _ = api.get("/wallet/reconcile")
+    report = reconcile_with_retry(api)
 
     # ---------- metrics ----------
     phases = {
@@ -297,7 +313,7 @@ def run_failure(args, load: Load, victims: list[str], survivors: list[str], api:
            f"- Acknowledged transfers: {len(acked)}, missing afterwards: **{len(lost)}**",
            f"- Requests without a clear answer: {len(ambiguous)} (of which already committed: {committed_anyway}); "
            f"retry with the same Idempotency-Key returned {dict(retry_codes)} - no duplicates",
-           f"- Reconciliation after the experiment: **{'OK' if report.get('ok') else 'FAILED'}**"]
+           f"- Reconciliation after the experiment: **{ {True: 'OK', False: 'FAILED', None: 'NO ANSWER'}[report.get('ok')] }**"]
     save_text(name + ".md", "\n".join(md) + "\n")
     print("\n" + "\n".join(md))
     print(f"\n  saved evidence/{name}.json, .csv, .md")

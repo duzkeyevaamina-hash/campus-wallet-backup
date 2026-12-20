@@ -38,6 +38,9 @@ from .schema import TREASURY_ACCOUNT_ID
 from .service import AppError
 
 MAX_AMOUNT = 10**12  # 10 billion KZT in tiyn - a sanity limit
+# read-only consistent snapshot without YugabyteDB read restarts (see reconcile)
+SNAPSHOT_READ = "SERIALIZABLE READ ONLY DEFERRABLE"
+
 RECEIPT_NAMESPACE = uuid.UUID("6f1d2b1e-6a43-4c55-9c39-2b7a0f6b1c11")  # fixed forever
 
 
@@ -229,7 +232,7 @@ class WalletService:
 
     # ------------------------------------------------------------------ reconciliation
     def reconcile(self) -> dict[str, Any]:
-        """Check every money invariant on ONE consistent snapshot (REPEATABLE READ)."""
+        """Check every money invariant on ONE consistent read-only snapshot."""
         def tx(c):
             bad_balances = c.execute("""
                 SELECT a.id, a.owner, a.balance, COALESCE(SUM(e.amount), 0) AS ledger_balance
@@ -261,8 +264,12 @@ class WalletService:
                    AND NOT EXISTS (SELECT 1 FROM backups b WHERE b.file_id = r.file_id AND b.verified)""").fetchone()["n"]
             return bad_balances, bad_transfers, negative, totals, missing_receipts, pending_receipts, unverified_receipts
 
+        # One consistent snapshot. On YugabyteDB a multi-statement REPEATABLE READ snapshot can fail with
+        # "Restart read required" (40001, clock skew) while other transactions keep writing; the docs recommend
+        # SERIALIZABLE READ ONLY DEFERRABLE for such read-only checks: it waits out the max clock skew
+        # (~500 ms) once and then reads without restarts. Works the same on plain PostgreSQL.
         bad_balances, bad_transfers, negative, totals, missing, pending, unverified = self.db.transaction(
-            tx, isolation="REPEATABLE READ")
+            tx, isolation=SNAPSHOT_READ)
         totals = {k: int(v) for k, v in totals.items()}
         checks = {
             "cached_balance_equals_ledger": not bad_balances,
@@ -299,7 +306,7 @@ class WalletService:
                        (SELECT COUNT(*) FROM backups WHERE verified) AS verified_backups""").fetchone()
             return {**{k: int(v) for k, v in counts.items()}, "ledger_entries": len(rows),
                     "ledger_sha256": h.hexdigest()}
-        return self.db.transaction(tx, isolation="REPEATABLE READ")
+        return self.db.transaction(tx, isolation=SNAPSHOT_READ)
 
     def cluster_info(self) -> dict[str, Any]:
         """Which YugabyteDB nodes the database reports (yb_servers() exists only in YugabyteDB)."""

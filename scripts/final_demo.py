@@ -80,7 +80,7 @@ def main() -> None:
 
     step("3. B3 - retry with the SAME Idempotency-Key (client timed out and tries again)")
     status2, res2, headers2 = api.post("/transfers", body, key=key)
-    print(f"    HTTP {status2}  replayed={res2['replayed']}  Idempotent-Replayed={headers2.get('Idempotent-Replayed')}")
+    print(f"    HTTP {status2}  replayed={res2['replayed']}  Idempotent-Replayed={headers2.get('idempotent-replayed')}")
     print(f"    same transfer id? {res2['transfer']['id'] == t['id']}")
     ensure(status2 == 200 and res2["transfer"]["id"] == t["id"], "replay must return the same transfer")
     status3, res3, _ = api.post("/transfers", {**body, "amount": "99.00"}, key=key)

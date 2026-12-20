@@ -74,7 +74,7 @@ class Api:
                 payload = resp.read()
                 ctype = resp.getheader("Content-Type", "")
                 parsed = json.loads(payload) if "json" in ctype and payload else payload.decode("utf-8", "replace")
-                return resp.status, parsed, dict(resp.getheaders())
+                return resp.status, parsed, {k.lower(): v for k, v in resp.getheaders()}
             except (ConnectionError, http.client.HTTPException, OSError) as exc:
                 self._drop()
                 if attempt == 2 or isinstance(exc, TimeoutError):
