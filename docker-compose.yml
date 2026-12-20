@@ -32,6 +32,7 @@ x-app-env: &app-env
 
 x-yb-node: &yb-node
   image: ${YB_IMAGE:-yugabytedb/yugabyte:2026.1.3.2-b1}   # the lab's pinned version, same on every node
+  user: root   # the 2026 image runs as user yugabyte, which cannot write to a fresh Docker volume
   # no restart policy on purpose: a node we kill in the Raft experiment stays down until we start it
   healthcheck:
     test: ["CMD-SHELL", "postgres/bin/pg_isready -h $$(hostname) -p 5433"]
