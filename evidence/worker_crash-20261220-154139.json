@@ -1,0 +1,98 @@
+{
+  "run_at": "2026-12-20T15:41:39+05:00",
+  "run_id": "CWFB-DUZKEYEVA-RUN01",
+  "file_id": "979acea6-3e8d-4c6a-bdae-2e984f93aea6",
+  "job_id": 501,
+  "killed_worker": "worker-1",
+  "lease_seconds_configured": "JOB_LEASE_SECONDS (default 15)",
+  "kill_at_s": 4.1,
+  "reclaimed_at_s": 17.9,
+  "seconds_from_kill_to_reclaim": 13.8,
+  "finished_by": "worker-2",
+  "attempts": 2,
+  "backup_ok": true,
+  "timeline": [
+    {
+      "t": 0.1,
+      "event": "uploaded file 979acea6-3e8d-4c6a-bdae-2e984f93aea6 (no automatic backup)"
+    },
+    {
+      "t": 0.1,
+      "event": "backup job 501 enqueued with slow_seconds=25"
+    },
+    {
+      "t": 1.7,
+      "event": "job claimed by worker-1 (attempt 1) - it is now sleeping mid-job"
+    },
+    {
+      "t": 4.1,
+      "event": "docker compose kill backup-worker-1  (crash: the job row still says running/worker-1)"
+    },
+    {
+      "t": 17.9,
+      "event": "job RE-CLAIMED by worker-2 (attempt 2) ~13.8s after the kill"
+    },
+    {
+      "t": 17.9,
+      "event": "job done by worker-2 after 2 attempts"
+    },
+    {
+      "t": 17.9,
+      "event": "verify: original_ok=True backup_ok=True sha=fd2a857c0ae77a03228bd3a76b8269a1e32386c11d978755f70de08705a3b565"
+    },
+    {
+      "t": 19.9,
+      "event": "docker compose start backup-worker-1 (back in the pool)"
+    }
+  ],
+  "events": [
+    {
+      "event": "uploaded",
+      "detail": {
+        "key": "originals/CWFB-DUZKEYEVA-RUN01/979acea6-3e8d-4c6a-bdae-2e984f93aea6/crash-test.txt",
+        "size": 65,
+        "sha256": "fd2a857c0ae77a03228bd3a76b8269a1e32386c11d978755f70de08705a3b565"
+      },
+      "at": "2026-12-20T10:41:19.393921Z"
+    },
+    {
+      "event": "backup_job_enqueued",
+      "detail": {
+        "job_id": 501,
+        "slow_seconds": 25
+      },
+      "at": "2026-12-20T10:41:19.473085Z"
+    },
+    {
+      "event": "backup_job_claimed",
+      "detail": {
+        "job_id": 501,
+        "worker": "worker-1",
+        "attempt": 1
+      },
+      "at": "2026-12-20T10:41:20.885792Z"
+    },
+    {
+      "event": "backup_job_claimed",
+      "detail": {
+        "job_id": 501,
+        "worker": "worker-2",
+        "attempt": 2
+      },
+      "at": "2026-12-20T10:41:36.973490Z"
+    },
+    {
+      "event": "backup_verified",
+      "detail": {
+        "key": "backups/CWFB-DUZKEYEVA-RUN01/979acea6-3e8d-4c6a-bdae-2e984f93aea6/fd2a857c0ae77a03228bd3a76b8269a1e32386c11d978755f70de08705a3b565",
+        "bucket": "campus-backups",
+        "verified": true,
+        "backup_id": 9,
+        "backup_sha256": "fd2a857c0ae77a03228bd3a76b8269a1e32386c11d978755f70de08705a3b565",
+        "original_sha256": "fd2a857c0ae77a03228bd3a76b8269a1e32386c11d978755f70de08705a3b565",
+        "catalogue_sha256": "fd2a857c0ae77a03228bd3a76b8269a1e32386c11d978755f70de08705a3b565"
+      },
+      "at": "2026-12-20T10:41:37.015633Z"
+    }
+  ]
+}

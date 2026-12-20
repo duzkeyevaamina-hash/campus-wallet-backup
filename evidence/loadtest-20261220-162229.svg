@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="380" viewBox="0 0 760 380" font-family="Arial, sans-serif">
+<rect width="760" height="380" fill="#FCFBF8"/>
+<text x="40" y="30" font-size="18" font-weight="bold" fill="#1C2226">Campus Wallet load test (50 requests per level, 1.00 KZT transfers)</text>
+<text x="40" y="58" font-size="14" fill="#59626A">Successful transfers per second</text>
+<line x1="40" y1="320" x2="350" y2="320" stroke="#8C9590"/>
+<rect x="60" y="159.4" width="70" height="160.6" fill="#0E7466"/>
+<text x="95.0" y="153.4" font-size="13" text-anchor="middle" fill="#1C2226">12.5</text>
+<text x="95.0" y="340" font-size="13" text-anchor="middle" fill="#59626A">1 client</text>
+<rect x="160" y="90.0" width="70" height="230.0" fill="#0E7466"/>
+<text x="195.0" y="84.0" font-size="13" text-anchor="middle" fill="#1C2226">17.9</text>
+<text x="195.0" y="340" font-size="13" text-anchor="middle" fill="#59626A">5 clients</text>
+<rect x="260" y="91.3" width="70" height="228.7" fill="#0E7466"/>
+<text x="295.0" y="85.3" font-size="13" text-anchor="middle" fill="#1C2226">17.8</text>
+<text x="295.0" y="340" font-size="13" text-anchor="middle" fill="#59626A">10 clients</text>
+<text x="410" y="58" font-size="14" fill="#59626A">p95 latency, ms</text>
+<line x1="410" y1="320" x2="720" y2="320" stroke="#8C9590"/>
+<rect x="430" y="314.8" width="70" height="5.2" fill="#A9471B"/>
+<text x="465.0" y="308.8" font-size="13" text-anchor="middle" fill="#1C2226">49.1</text>
+<text x="465.0" y="340" font-size="13" text-anchor="middle" fill="#59626A">1 client</text>
+<rect x="530" y="97.3" width="70" height="222.7" fill="#A9471B"/>
+<text x="565.0" y="91.3" font-size="13" text-anchor="middle" fill="#1C2226">2121.8</text>
+<text x="565.0" y="340" font-size="13" text-anchor="middle" fill="#59626A">5 clients</text>
+<rect x="630" y="90.0" width="70" height="230.0" fill="#A9471B"/>
+<text x="665.0" y="84.0" font-size="13" text-anchor="middle" fill="#1C2226">2190.9</text>
+<text x="665.0" y="340" font-size="13" text-anchor="middle" fill="#59626A">10 clients</text>
+<text x="40" y="368" font-size="12" fill="#59626A">Source: evidence/loadtest-*.json, RUN_ID CWFB-DUZKEYEVA-RUN01</text></svg>

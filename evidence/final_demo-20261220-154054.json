@@ -1,0 +1,124 @@
+{
+  "started": "2026-12-20T15:39:34+05:00",
+  "run_id": "CWFB-DUZKEYEVA-RUN01",
+  "cluster": {
+    "database": "yugabytedb",
+    "nodes": [
+      {
+        "host": "yb1",
+        "port": 5433,
+        "node_type": "primary",
+        "zone": "rack1"
+      },
+      {
+        "host": "yb2",
+        "port": 5433,
+        "node_type": "primary",
+        "zone": "rack1"
+      },
+      {
+        "host": "yb3",
+        "port": 5433,
+        "node_type": "primary",
+        "zone": "rack1"
+      }
+    ],
+    "node_count": 3
+  },
+  "transfer": {
+    "status": 201,
+    "id": "657e2917-46c4-4eb8-8318-b54efcdd3d86",
+    "key": "pay-CWFB-DUZKEYEVA-RUN01-20261220-154020",
+    "entries": [
+      {
+        "id": "cb46a896-845c-481f-81b8-c5e28c0eba01",
+        "transfer_id": "657e2917-46c4-4eb8-8318-b54efcdd3d86",
+        "account_id": "63872a55-ae08-4fe9-9162-a587040acb95",
+        "side": "debit",
+        "amount": -2500,
+        "balance_after": 97500,
+        "created_at": "2026-12-20T10:40:20.659517+00:00",
+        "direction": "DEBIT"
+      },
+      {
+        "id": "a5478057-b238-4608-ad64-4052e7347f3d",
+        "transfer_id": "657e2917-46c4-4eb8-8318-b54efcdd3d86",
+        "account_id": "6a46e2f2-30ba-4b64-ae9a-c05db9a126ad",
+        "side": "credit",
+        "amount": 2500,
+        "balance_after": 12500,
+        "created_at": "2026-12-20T10:40:20.659517+00:00",
+        "direction": "CREDIT"
+      }
+    ],
+    "receipt_state_at_commit": "PENDING"
+  },
+  "idempotency": {
+    "retry_status": 200,
+    "same_id": true,
+    "reused_key_status": 409
+  },
+  "concurrency": {
+    "parallel": 20,
+    "succeeded": 10,
+    "refused": 10,
+    "final_balance": 0
+  },
+  "receipt": {
+    "file_id": "88d10109-babc-52a7-b118-19963ce910f9",
+    "sha256": "46c0d4ccd12dfc09b27f33b65f90bce4c001022a7c301773b21a8297046d4aca",
+    "regenerated_same": true
+  },
+  "backup": {
+    "key": "backups/CWFB-DUZKEYEVA-RUN01/88d10109-babc-52a7-b118-19963ce910f9/46c0d4ccd12dfc09b27f33b65f90bce4c001022a7c301773b21a8297046d4aca",
+    "sha256": "46c0d4ccd12dfc09b27f33b65f90bce4c001022a7c301773b21a8297046d4aca",
+    "worker": "worker-2"
+  },
+  "restore": {
+    "transfer_id": "657e2917-46c4-4eb8-8318-b54efcdd3d86",
+    "run_id": "CWFB-DUZKEYEVA-RUN01",
+    "file_id": "88d10109-babc-52a7-b118-19963ce910f9",
+    "regenerated_sha256": "46c0d4ccd12dfc09b27f33b65f90bce4c001022a7c301773b21a8297046d4aca",
+    "receipt_table_sha256": "46c0d4ccd12dfc09b27f33b65f90bce4c001022a7c301773b21a8297046d4aca",
+    "catalogue_sha256": "46c0d4ccd12dfc09b27f33b65f90bce4c001022a7c301773b21a8297046d4aca",
+    "original_sha256": "46c0d4ccd12dfc09b27f33b65f90bce4c001022a7c301773b21a8297046d4aca",
+    "backup_sha256": "46c0d4ccd12dfc09b27f33b65f90bce4c001022a7c301773b21a8297046d4aca",
+    "deterministic": true,
+    "original_ok": true,
+    "backup_ok": true
+  },
+  "reconcile": {
+    "ok": true,
+    "checks": {
+      "cached_balance_equals_ledger": true,
+      "every_transfer_has_two_entries_summing_to_zero": true,
+      "no_negative_user_balance": true,
+      "sum_of_all_balances_is_zero": true,
+      "sum_of_all_entries_is_zero": true,
+      "every_transfer_has_a_receipt_record": true
+    },
+    "totals": {
+      "accounts": 11,
+      "transfers": 29,
+      "ledger_entries": 58,
+      "receipts": 29,
+      "sum_balances": 0,
+      "sum_entries": 0
+    },
+    "run_id": "CWFB-DUZKEYEVA-RUN01",
+    "receipts": {
+      "pending_generation": 0,
+      "uploaded_without_verified_backup": 0,
+      "generated_now": 0
+    },
+    "problems": {
+      "balance_mismatches": [],
+      "broken_transfers": [],
+      "negative_balances": []
+    },
+    "backup_jobs": {
+      "done": 30
+    }
+  },
+  "finished": "2026-12-20T15:40:54+05:00"
+}

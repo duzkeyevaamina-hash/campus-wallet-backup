@@ -1,0 +1,215 @@
+{
+  "scenario": "two-nodes",
+  "run_id": "CWFB-DUZKEYEVA-RUN01",
+  "run_at": "2026-12-20T16:12:44+05:00",
+  "killed": [
+    "yb1",
+    "yb2"
+  ],
+  "survivors": [
+    "yb3"
+  ],
+  "clients": 4,
+  "timeline_s": {
+    "kill": 20.0,
+    "restart": 96.61,
+    "end": 137.9
+  },
+  "phases": {
+    "before": {
+      "seconds": 20.0,
+      "requests": 850,
+      "ok": 850,
+      "errors": 0,
+      "throughput_ok_per_s": 42.5,
+      "p50_ms": 78.0,
+      "p95_ms": 131.8,
+      "p99_ms": 174.8,
+      "max_ms": 2217.0
+    },
+    "down": {
+      "seconds": 76.6,
+      "requests": 83,
+      "ok": 75,
+      "errors": 8,
+      "throughput_ok_per_s": 1.0,
+      "p50_ms": 59.0,
+      "p95_ms": 105.6,
+      "p99_ms": 158.2,
+      "max_ms": 162.5
+    },
+    "after_restart": {
+      "seconds": 41.3,
+      "requests": 1105,
+      "ok": 1105,
+      "errors": 0,
+      "throughput_ok_per_s": 26.8,
+      "p50_ms": 94.0,
+      "p95_ms": 190.4,
+      "p99_ms": 295.1,
+      "max_ms": 20817.1
+    }
+  },
+  "longest_gap_without_success_s": 75.33,
+  "gap_between_s": [
+    21.284,
+    96.61
+  ],
+  "seconds_from_restart_to_first_success": 11.52,
+  "error_window_s": [
+    53.277,
+    87.69
+  ],
+  "error_kinds": {
+    "0:no_response": 8
+  },
+  "raft": {
+    "master_leader_before": "yb1",
+    "master_leader_during": null,
+    "master_leader_after": "yb1",
+    "replication_factor": 3,
+    "tablet_leaders_before": {
+      "transfers": {
+        "yb3": 1
+      },
+      "ledger_entries": {
+        "yb3": 1
+      },
+      "accounts": {
+        "yb3": 1
+      }
+    },
+    "tablet_leaders_during": {
+      "transfers": {
+        "yb1": 1
+      },
+      "ledger_entries": {
+        "yb1": 1
+      },
+      "accounts": {
+        "yb1": 1
+      }
+    },
+    "tablet_leaders_after": {
+      "transfers": {
+        "yb2": 1
+      },
+      "ledger_entries": {
+        "yb3": 1
+      },
+      "accounts": {
+        "yb3": 1
+      }
+    },
+    "tserver_status_during": {},
+    "tserver_status_after": {
+      "yb1": "ALIVE",
+      "yb2": "ALIVE",
+      "yb3": "ALIVE"
+    }
+  },
+  "correctness": {
+    "acknowledged_transfers": 2035,
+    "acknowledged_but_missing": 0,
+    "requests_without_clear_answer": 8,
+    "of_which_had_committed": 5,
+    "retry_with_same_key_status_codes": {
+      "201": 3,
+      "200": 5
+    },
+    "reconcile_ok_after": true,
+    "reconcile_checks": {
+      "cached_balance_equals_ledger": true,
+      "every_transfer_has_two_entries_summing_to_zero": true,
+      "no_negative_user_balance": true,
+      "sum_of_all_balances_is_zero": true,
+      "sum_of_all_entries_is_zero": true,
+      "every_transfer_has_a_receipt_record": true
+    }
+  },
+  "raw_cluster_output": {
+    "before": {
+      "asked_node": "yb1",
+      "at": "2026-12-20T16:09:47+05:00",
+      "masters_raw": "Master UUID                      \tRPC Host/Port        \tState    \tRole \tBroadcast Host/Port \nd497b5ff0bff4b87a95abfdf0ccba053 \tyb1:7100             \tALIVE    \tLEADER \tyb1:7100            \nebeb48d5701845e2bb947009f6cf3053 \tyb2:7100             \tALIVE    \tFOLLOWER \tyb2:7100            \n785d50d6171f496db973a1039a4a7b9a \tyb3:7100             \tALIVE    \tFOLLOWER \tyb3:7100            \n",
+      "master_leader": "yb1",
+      "tservers_raw": "Tablet Server UUID               RPC Host/Port Heartbeat delay Status   Reads/s  Writes/s Uptime   SST total size  SST uncomp size SST #files      Memory   Broadcast Host/Port \n383437bcc9974bcebfaf989977f0b21d yb1:9100 0.95s           ALIVE    34.12    37.31    80       24.25 MB        55.04 MB        52              240.03 MB yb1:9100\n5e7c571bbea94552b183100bcc2c4a2d yb2:9100 0.96s           ALIVE    0.20     1.20     83       25.30 MB        58.89 MB        58              215.09 MB yb2:9100\n8b471d38f98e4296ad87b2aafd2aa6d6 yb3:9100 0.95s           ALIVE    365.72   125.90   628      25.23 MB        59.02 MB        55              253.43 MB yb3:9100\n",
+      "tserver_status": {
+        "yb1": "ALIVE",
+        "yb2": "ALIVE",
+        "yb3": "ALIVE"
+      },
+      "tablet_leaders": {
+        "transfers": {
+          "yb3": 1
+        },
+        "ledger_entries": {
+          "yb3": 1
+        },
+        "accounts": {
+          "yb3": 1
+        }
+      },
+      "tablets_raw": {
+        "transfers": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\n686dfd7697ac4696875ecadf3ad8bb0a \thash_split: [0x0000, 0xFFFF]                             \tyb3:9100        \t8b471d38f98e4296ad87b2aafd2aa6d6\n",
+        "ledger_entries": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\n19df34b0375c4b758d732913575e90c7 \thash_split: [0x0000, 0xFFFF]                             \tyb3:9100        \t8b471d38f98e4296ad87b2aafd2aa6d6\n",
+        "accounts": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\na216aeba460046a4bfee9b150797f9fe \thash_split: [0x0000, 0xFFFF]                             \tyb3:9100        \t8b471d38f98e4296ad87b2aafd2aa6d6\n"
+      },
+      "replication_factor": 3
+    },
+    "during": {
+      "asked_node": "yb3",
+      "at": "2026-12-20T16:10:29+05:00",
+      "masters_raw": "Timed out (yb/rpc/rpc.cc:226): Unable to establish connection to leader master at [yb1:7100,yb2:7100,yb3:7100]. Please verify the addresses and check if server is up, or if you're missing --certs_dir_name.\n\n: Could not locate the leader master: GetLeaderMasterRpc(addrs: [yb1:7100, yb2:7100, yb3:7100], num_attempts: 2) passed its deadline 2370.708s (passed 3.319s of 1.407s): Network error (yb/util/net/dns_resolver.cc:75): Resolve failed yb1: Host not found (authoritative)\n",
+      "master_leader": null,
+      "tservers_raw": "Timed out (yb/rpc/rpc.cc:226): Unable to establish connection to leader master at [yb1:7100,yb2:7100,yb3:7100]. Please verify the addresses and check if server is up, or if you're missing --certs_dir_name.\n\n: Could not locate the leader master: GetLeaderMasterRpc(addrs: [yb1:7100, yb2:7100, yb3:7100], num_attempts: 2) passed its deadline 2380.940s (passed 3.323s of 1.376s): Network error (yb/util/net/dns_resolver.cc:75): Resolve failed yb1: Host not found (authoritative)\n",
+      "tserver_status": {},
+      "tablet_leaders": {
+        "transfers": {
+          "yb1": 1
+        },
+        "ledger_entries": {
+          "yb1": 1
+        },
+        "accounts": {
+          "yb1": 1
+        }
+      },
+      "tablets_raw": {
+        "transfers": "Timed out (yb/rpc/rpc.cc:226): Unable to establish connection to leader master at [yb1:7100,yb2:7100,yb3:7100]. Please verify the addresses and check if server is up, or if you're missing --certs_dir_name.\n\n: Could not locate the leader master: GetLeaderMasterRpc(addrs: [yb1:7100, yb2:7100, yb3:7100], num_attempts: 2) passed its deadline 2391.200s (passed 3.299s of 1.376s): Network error (yb/util/net/dns_resolver.cc:75): Resolve failed yb1: Host not found (authoritative)\n",
+        "ledger_entries": "Timed out (yb/rpc/rpc.cc:226): Unable to establish connection to leader master at [yb1:7100,yb2:7100,yb3:7100]. Please verify the addresses and check if server is up, or if you're missing --certs_dir_name.\n\n: Could not locate the leader master: GetLeaderMasterRpc(addrs: [yb1:7100, yb2:7100, yb3:7100], num_attempts: 2) passed its deadline 2401.436s (passed 3.347s of 1.384s): Network error (yb/util/net/dns_resolver.cc:75): Resolve failed yb1: Host not found (authoritative)\n",
+        "accounts": "Timed out (yb/rpc/rpc.cc:226): Unable to establish connection to leader master at [yb1:7100,yb2:7100,yb3:7100]. Please verify the addresses and check if server is up, or if you're missing --certs_dir_name.\n\n: Could not locate the leader master: GetLeaderMasterRpc(addrs: [yb1:7100, yb2:7100, yb3:7100], num_attempts: 2) passed its deadline 2411.708s (passed 3.287s of 2.804s): Network error (yb/util/net/dns_resolver.cc:75): Resolve failed yb1: Host not found (authoritative)\n"
+      },
+      "replication_factor": null
+    },
+    "after": {
+      "asked_node": "yb1",
+      "at": "2026-12-20T16:12:13+05:00",
+      "masters_raw": "Master UUID                      \tRPC Host/Port        \tState    \tRole \tBroadcast Host/Port \nd497b5ff0bff4b87a95abfdf0ccba053 \tyb1:7100             \tALIVE    \tLEADER \tyb1:7100            \nebeb48d5701845e2bb947009f6cf3053 \tyb2:7100             \tALIVE    \tFOLLOWER \tyb2:7100            \n785d50d6171f496db973a1039a4a7b9a \tyb3:7100             \tALIVE    \tFOLLOWER \tyb3:7100            \n",
+      "master_leader": "yb1",
+      "tservers_raw": "Tablet Server UUID               RPC Host/Port Heartbeat delay Status   Reads/s  Writes/s Uptime   SST total size  SST uncomp size SST #files      Memory   Broadcast Host/Port \n383437bcc9974bcebfaf989977f0b21d yb1:9100 0.06s           ALIVE    0.00     0.00     39       26.65 MB        60.06 MB        55              237.13 MB yb1:9100\n5e7c571bbea94552b183100bcc2c4a2d yb2:9100 0.06s           ALIVE    272.42   167.26   38       25.75 MB        59.52 MB        59              245.70 MB yb2:9100\n8b471d38f98e4296ad87b2aafd2aa6d6 yb3:9100 0.04s           ALIVE    381.38   163.88   777      25.67 MB        59.62 MB        56              285.53 MB yb3:9100\n",
+      "tserver_status": {
+        "yb1": "ALIVE",
+        "yb2": "ALIVE",
+        "yb3": "ALIVE"
+      },
+      "tablet_leaders": {
+        "transfers": {
+          "yb2": 1
+        },
+        "ledger_entries": {
+          "yb3": 1
+        },
+        "accounts": {
+          "yb3": 1
+        }
+      },
+      "tablets_raw": {
+        "transfers": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\n686dfd7697ac4696875ecadf3ad8bb0a \thash_split: [0x0000, 0xFFFF]                             \tyb2:9100        \t5e7c571bbea94552b183100bcc2c4a2d\n",
+        "ledger_entries": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\n19df34b0375c4b758d732913575e90c7 \thash_split: [0x0000, 0xFFFF]                             \tyb3:9100        \t8b471d38f98e4296ad87b2aafd2aa6d6\n",
+        "accounts": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\na216aeba460046a4bfee9b150797f9fe \thash_split: [0x0000, 0xFFFF]                             \tyb3:9100        \t8b471d38f98e4296ad87b2aafd2aa6d6\n"
+      },
+      "replication_factor": 3
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "run_at": "2026-12-20T16:34:21+05:00",
+  "run_id": "CWFB-DUZKEYEVA-RUN01",
+  "timings": {
+    "down_s": 12.0,
+    "up_command_s": 26.8,
+    "until_healthy_s": 26.8
+  },
+  "before": {
+    "accounts": 155,
+    "transfers": 14922,
+    "receipts": 14922,
+    "files": 14924,
+    "verified_backups": 14920,
+    "ledger_entries": 29844,
+    "ledger_sha256": "160777393118b53f74938ccab2b49ca0c3cbaf685a992b2c39121b4221667ad2"
+  },
+  "after": {
+    "accounts": 155,
+    "transfers": 14922,
+    "receipts": 14922,
+    "files": 14924,
+    "verified_backups": 14920,
+    "ledger_entries": 29844,
+    "ledger_sha256": "160777393118b53f74938ccab2b49ca0c3cbaf685a992b2c39121b4221667ad2"
+  },
+  "identical": true,
+  "reconcile_before": true,
+  "reconcile_after": true,
+  "receipt_checked": "7d746f0d-31b2-43f2-a5a1-e2d893840060",
+  "receipt_after": {
+    "transfer_id": "7d746f0d-31b2-43f2-a5a1-e2d893840060",
+    "run_id": "CWFB-DUZKEYEVA-RUN01",
+    "file_id": "f7dad5d7-3c3b-5a86-8f00-500655c0f134",
+    "regenerated_sha256": "9ac185856e684151e6c5b1937ba898bb52fb1a710d043f264da25f864ff4f083",
+    "receipt_table_sha256": "9ac185856e684151e6c5b1937ba898bb52fb1a710d043f264da25f864ff4f083",
+    "catalogue_sha256": "9ac185856e684151e6c5b1937ba898bb52fb1a710d043f264da25f864ff4f083",
+    "original_sha256": "9ac185856e684151e6c5b1937ba898bb52fb1a710d043f264da25f864ff4f083",
+    "backup_sha256": "9ac185856e684151e6c5b1937ba898bb52fb1a710d043f264da25f864ff4f083",
+    "deterministic": true,
+    "original_ok": true,
+    "backup_ok": true
+  },
+  "new_transfer_after_redeploy_status": 201
+}

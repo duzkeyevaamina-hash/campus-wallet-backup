@@ -1,0 +1,216 @@
+{
+  "scenario": "one-node",
+  "run_id": "CWFB-DUZKEYEVA-RUN01",
+  "run_at": "2026-12-20T15:52:48+05:00",
+  "killed": [
+    "yb2"
+  ],
+  "survivors": [
+    "yb1",
+    "yb3"
+  ],
+  "clients": 4,
+  "timeline_s": {
+    "kill": 20.0,
+    "restart": 60.61,
+    "end": 101.23
+  },
+  "phases": {
+    "before": {
+      "seconds": 20.0,
+      "requests": 936,
+      "ok": 936,
+      "errors": 0,
+      "throughput_ok_per_s": 46.8,
+      "p50_ms": 71.6,
+      "p95_ms": 115.0,
+      "p99_ms": 151.3,
+      "max_ms": 2184.7
+    },
+    "down": {
+      "seconds": 40.6,
+      "requests": 602,
+      "ok": 597,
+      "errors": 5,
+      "throughput_ok_per_s": 14.7,
+      "p50_ms": 59.4,
+      "p95_ms": 128.3,
+      "p99_ms": 4114.0,
+      "max_ms": 14731.8
+    },
+    "after_restart": {
+      "seconds": 40.6,
+      "requests": 1800,
+      "ok": 1800,
+      "errors": 0,
+      "throughput_ok_per_s": 44.3,
+      "p50_ms": 73.9,
+      "p95_ms": 139.2,
+      "p99_ms": 265.9,
+      "max_ms": 3409.8
+    }
+  },
+  "longest_gap_without_success_s": 15.45,
+  "gap_between_s": [
+    20.209,
+    35.66
+  ],
+  "seconds_from_restart_to_first_success": 0.01,
+  "error_window_s": [
+    32.259,
+    49.828
+  ],
+  "error_kinds": {
+    "500:Internal Server Error": 5
+  },
+  "raft": {
+    "master_leader_before": "yb2",
+    "master_leader_during": "yb3",
+    "master_leader_after": "yb3",
+    "replication_factor": 3,
+    "tablet_leaders_before": {
+      "transfers": {
+        "yb2": 1
+      },
+      "ledger_entries": {
+        "yb2": 1
+      },
+      "accounts": {
+        "yb2": 1
+      }
+    },
+    "tablet_leaders_during": {
+      "transfers": {
+        "yb1": 1
+      },
+      "ledger_entries": {
+        "yb1": 1
+      },
+      "accounts": {
+        "yb1": 1
+      }
+    },
+    "tablet_leaders_after": {
+      "transfers": {
+        "yb3": 1
+      },
+      "ledger_entries": {
+        "yb1": 1
+      },
+      "accounts": {
+        "yb1": 1
+      }
+    },
+    "tserver_status_during": {
+      "yb1": "ALIVE",
+      "yb2": "ALIVE",
+      "yb3": "ALIVE"
+    },
+    "tserver_status_after": {
+      "yb1": "ALIVE",
+      "yb2": "ALIVE",
+      "yb3": "ALIVE"
+    }
+  },
+  "correctness": {
+    "acknowledged_transfers": 3337,
+    "acknowledged_but_missing": 0,
+    "requests_without_clear_answer": 5,
+    "of_which_had_committed": 2,
+    "retry_with_same_key_status_codes": {
+      "200": 2,
+      "201": 3
+    },
+    "reconcile_ok_after": null,
+    "reconcile_checks": null
+  },
+  "raw_cluster_output": {
+    "before": {
+      "asked_node": "yb1",
+      "at": "2026-12-20T15:47:52+05:00",
+      "masters_raw": "Master UUID                      \tRPC Host/Port        \tState    \tRole \tBroadcast Host/Port \nd497b5ff0bff4b87a95abfdf0ccba053 \tyb1:7100             \tALIVE    \tFOLLOWER \tyb1:7100            \nebeb48d5701845e2bb947009f6cf3053 \tyb2:7100             \tALIVE    \tLEADER \tyb2:7100            \n785d50d6171f496db973a1039a4a7b9a \tyb3:7100             \tALIVE    \tFOLLOWER \tyb3:7100            \n",
+      "master_leader": "yb2",
+      "tservers_raw": "Tablet Server UUID               RPC Host/Port Heartbeat delay Status   Reads/s  Writes/s Uptime   SST total size  SST uncomp size SST #files      Memory   Broadcast Host/Port \n383437bcc9974bcebfaf989977f0b21d yb1:9100 0.31s           ALIVE    0.00     1.60     236      298.59 KB       680.63 KB       4               215.75 MB yb1:9100\n5e7c571bbea94552b183100bcc2c4a2d yb2:9100 0.27s           ALIVE    527.18   203.24   663      164.08 KB       530.26 KB       2               231.91 MB yb2:9100\n8b471d38f98e4296ad87b2aafd2aa6d6 yb3:9100 0.30s           ALIVE    56.95    61.35    656      298.59 KB       680.63 KB       4               225.74 MB yb3:9100\n",
+      "tserver_status": {
+        "yb1": "ALIVE",
+        "yb2": "ALIVE",
+        "yb3": "ALIVE"
+      },
+      "tablet_leaders": {
+        "transfers": {
+          "yb2": 1
+        },
+        "ledger_entries": {
+          "yb2": 1
+        },
+        "accounts": {
+          "yb2": 1
+        }
+      },
+      "tablets_raw": {
+        "transfers": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\n686dfd7697ac4696875ecadf3ad8bb0a \thash_split: [0x0000, 0xFFFF]                             \tyb2:9100        \t5e7c571bbea94552b183100bcc2c4a2d\n",
+        "ledger_entries": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\n19df34b0375c4b758d732913575e90c7 \thash_split: [0x0000, 0xFFFF]                             \tyb2:9100        \t5e7c571bbea94552b183100bcc2c4a2d\n",
+        "accounts": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\na216aeba460046a4bfee9b150797f9fe \thash_split: [0x0000, 0xFFFF]                             \tyb2:9100        \t5e7c571bbea94552b183100bcc2c4a2d\n"
+      },
+      "replication_factor": 3
+    },
+    "during": {
+      "asked_node": "yb1",
+      "at": "2026-12-20T15:48:32+05:00",
+      "masters_raw": "Master UUID                      \tRPC Host/Port        \tState    \tRole \tBroadcast Host/Port \nd497b5ff0bff4b87a95abfdf0ccba053 \tyb1:7100             \tALIVE    \tFOLLOWER \tyb1:7100            \nebeb48d5701845e2bb947009f6cf3053 \tyb2:7100             \tTIMED_OUT \tUNKNOWN \tN/A                 \n785d50d6171f496db973a1039a4a7b9a \tyb3:7100             \tALIVE    \tLEADER \tyb3:7100            \n",
+      "master_leader": "yb3",
+      "tservers_raw": "Tablet Server UUID               RPC Host/Port Heartbeat delay Status   Reads/s  Writes/s Uptime   SST total size  SST uncomp size SST #files      Memory   Broadcast Host/Port \n383437bcc9974bcebfaf989977f0b21d yb1:9100 0.64s           ALIVE    74.69    38.03    282      711.16 KB       1.59 MB         7               220.69 MB yb1:9100\n5e7c571bbea94552b183100bcc2c4a2d yb2:9100 21.08s          ALIVE    0.00     0.00     0        0 B             0 B             0               0 B      yb2:9100\n8b471d38f98e4296ad87b2aafd2aa6d6 yb3:9100 0.65s           ALIVE    68.11    45.86    704      782.05 KB       1.67 MB         8               232.70 MB yb3:9100\n",
+      "tserver_status": {
+        "yb1": "ALIVE",
+        "yb2": "ALIVE",
+        "yb3": "ALIVE"
+      },
+      "tablet_leaders": {
+        "transfers": {
+          "yb1": 1
+        },
+        "ledger_entries": {
+          "yb1": 1
+        },
+        "accounts": {
+          "yb1": 1
+        }
+      },
+      "tablets_raw": {
+        "transfers": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\n686dfd7697ac4696875ecadf3ad8bb0a \thash_split: [0x0000, 0xFFFF]                             \tyb1:9100        \t383437bcc9974bcebfaf989977f0b21d\n",
+        "ledger_entries": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\n19df34b0375c4b758d732913575e90c7 \thash_split: [0x0000, 0xFFFF]                             \tyb1:9100        \t383437bcc9974bcebfaf989977f0b21d\n",
+        "accounts": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\na216aeba460046a4bfee9b150797f9fe \thash_split: [0x0000, 0xFFFF]                             \tyb1:9100        \t383437bcc9974bcebfaf989977f0b21d\n"
+      },
+      "replication_factor": 3
+    },
+    "after": {
+      "asked_node": "yb1",
+      "at": "2026-12-20T15:49:40+05:00",
+      "masters_raw": "Master UUID                      \tRPC Host/Port        \tState    \tRole \tBroadcast Host/Port \nd497b5ff0bff4b87a95abfdf0ccba053 \tyb1:7100             \tALIVE    \tFOLLOWER \tyb1:7100            \nebeb48d5701845e2bb947009f6cf3053 \tyb2:7100             \tALIVE    \tFOLLOWER \tyb2:7100            \n785d50d6171f496db973a1039a4a7b9a \tyb3:7100             \tALIVE    \tLEADER \tyb3:7100            \n",
+      "master_leader": "yb3",
+      "tservers_raw": "Tablet Server UUID               RPC Host/Port Heartbeat delay Status   Reads/s  Writes/s Uptime   SST total size  SST uncomp size SST #files      Memory   Broadcast Host/Port \n383437bcc9974bcebfaf989977f0b21d yb1:9100 0.97s           ALIVE    546.45   252.79   343      3.94 MB         7.90 MB         10              242.85 MB yb1:9100\n5e7c571bbea94552b183100bcc2c4a2d yb2:9100 0.99s           ALIVE    0.00     0.00     41       4.18 MB         8.41 MB         11              233.38 MB yb2:9100\n8b471d38f98e4296ad87b2aafd2aa6d6 yb3:9100 0.97s           ALIVE    640.26   352.75   764      4.01 MB         7.98 MB         11              250.92 MB yb3:9100\n",
+      "tserver_status": {
+        "yb1": "ALIVE",
+        "yb2": "ALIVE",
+        "yb3": "ALIVE"
+      },
+      "tablet_leaders": {
+        "transfers": {
+          "yb3": 1
+        },
+        "ledger_entries": {
+          "yb1": 1
+        },
+        "accounts": {
+          "yb1": 1
+        }
+      },
+      "tablets_raw": {
+        "transfers": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\n686dfd7697ac4696875ecadf3ad8bb0a \thash_split: [0x0000, 0xFFFF]                             \tyb3:9100        \t8b471d38f98e4296ad87b2aafd2aa6d6\n",
+        "ledger_entries": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\n19df34b0375c4b758d732913575e90c7 \thash_split: [0x0000, 0xFFFF]                             \tyb1:9100        \t383437bcc9974bcebfaf989977f0b21d\n",
+        "accounts": "Tablet-UUID                      \tRange                                                    \tLeader-IP       \tLeader-UUID\na216aeba460046a4bfee9b150797f9fe \thash_split: [0x0000, 0xFFFF]                             \tyb1:9100        \t383437bcc9974bcebfaf989977f0b21d\n"
+      },
+      "replication_factor": 3
+    }
+  }
+}

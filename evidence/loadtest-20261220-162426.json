@@ -1,0 +1,106 @@
+{
+  "run_at": "2026-12-20T16:24:26+05:00",
+  "run_id": "CWFB-DUZKEYEVA-RUN01",
+  "cluster": {
+    "database": "yugabytedb",
+    "nodes": [
+      {
+        "host": "yb1",
+        "port": 5433,
+        "node_type": "primary",
+        "zone": "rack1"
+      },
+      {
+        "host": "yb2",
+        "port": 5433,
+        "node_type": "primary",
+        "zone": "rack1"
+      },
+      {
+        "host": "yb3",
+        "port": 5433,
+        "node_type": "primary",
+        "zone": "rack1"
+      }
+    ],
+    "node_count": 3
+  },
+  "mode": "50 requests per level",
+  "amount_per_transfer": "1.00",
+  "levels": [
+    {
+      "clients": 1,
+      "seconds": 1.84,
+      "requests": 50,
+      "ok": 50,
+      "throughput_ok_per_s": 27.1,
+      "p50_ms": 34.6,
+      "p95_ms": 48.8,
+      "p99_ms": 73.1,
+      "max_ms": 73.1,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "status_codes": {
+        "201": 50
+      }
+    },
+    {
+      "clients": 5,
+      "seconds": 1.06,
+      "requests": 50,
+      "ok": 50,
+      "throughput_ok_per_s": 47.0,
+      "p50_ms": 96.3,
+      "p95_ms": 177.4,
+      "p99_ms": 191.1,
+      "max_ms": 191.1,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "status_codes": {
+        "201": 50
+      }
+    },
+    {
+      "clients": 10,
+      "seconds": 1.02,
+      "requests": 50,
+      "ok": 50,
+      "throughput_ok_per_s": 49.2,
+      "p50_ms": 149.9,
+      "p95_ms": 384.4,
+      "p99_ms": 471.9,
+      "max_ms": 471.9,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "status_codes": {
+        "201": 50
+      }
+    }
+  ],
+  "receipts_and_backups_drained_s": 9.6,
+  "backup_jobs_after": {
+    "done": 14914
+  },
+  "receipts_after": {
+    "pending_generation": 0,
+    "uploaded_without_verified_backup": 4,
+    "generated_now": 0
+  },
+  "reconcile_ok_after": true,
+  "reconcile_checks": {
+    "cached_balance_equals_ledger": true,
+    "every_transfer_has_two_entries_summing_to_zero": true,
+    "no_negative_user_balance": true,
+    "sum_of_all_balances_is_zero": true,
+    "sum_of_all_entries_is_zero": true,
+    "every_transfer_has_a_receipt_record": true
+  },
+  "totals_after": {
+    "accounts": 151,
+    "transfers": 14916,
+    "ledger_entries": 29832,
+    "receipts": 14916,
+    "sum_balances": 0,
+    "sum_entries": 0
+  }
+}

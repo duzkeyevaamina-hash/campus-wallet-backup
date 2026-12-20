@@ -1,0 +1,24 @@
+Campus Wallet - run manifest
+Generated: 2026-12-20T19:24:25+05:00
+
+Student name / student ID: Duzkeyeva Amina / s23069972
+RUN_ID: CWFB-DUZKEYEVA-RUN01
+Git repository: https://github.com/duzkeyevaamina-hash/campus-wallet-backup.git
+Final commit hash: 521ab6967d13d8856ac5f597fa4413d7b4db5f95
+Endterm tag: endterm
+Host machine (OS, CPU, RAM): Windows-10-10.0.19045-SP0, Intel64 Family 6 Model 165 Stepping 2, GenuineIntel, 7.8 GB
+Docker / Docker Compose version: Docker version 29.10.1, build c48360f / Docker Compose version v5.8.1
+MinIO endpoint (local run): http://localhost:9000
+S3 bucket names: cam**********als, cam********ups
+Test start/end time with timezone: 2026-12-20T15:39:34+05:00 .. 2026-12-20T19:24:25+05:00
+Integration test result: 78 passed in 38.93s (raw output: evidence/pytest-20261220-192425.txt)
+Worker-recovery test result: killed worker-1; job re-claimed 13.8 s after the kill, finished by worker-2 on attempt 2; backup_ok=True (worker_crash-20261220-154139.json)
+DB-node failure test result (one node): killed ['yb3']; longest gap without success 17.05 s; acked transfers lost 0; reconcile ok=True (raft-one-node-20261220-160039.json)
+DB-node failure test result (two nodes): killed ['yb1', 'yb2']; longest gap without success 75.33 s; acked transfers lost 0; reconcile ok=True (raft-two-nodes-20261220-161244.json)
+Load-test result summary: 1 clients: 27.1 ok/s, p95 48.8 ms, 0 errors; 5 clients: 47.0 ok/s, p95 177.4 ms, 0 errors; 10 clients: 49.2 ok/s, p95 384.4 ms, 0 errors; reconcile ok=True (loadtest-20261220-162426.json)
+Known limitations: all 3 DB nodes, MinIO and the app share one host and one disk (host-level single point of failure); MinIO is outside the DB transaction (receipt files are written after the commit from the outbox row); no lease heartbeat; RF3 tolerates one node failure, not two.
+
+Local deployment record (B8):
+Docker Compose project name: campus-wallet
+Deployment smoke-test results (health, transfer, restore): health ok, transfer 201, receipt restore byte_identical=True (final_demo-20261220-154054.json)
+Redeploy result (data survived the restart): identical=True, ledger sha256 160777393118b53f..., reconcile ok=True (redeploy-20261220-163421.json)
