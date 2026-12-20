@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.hashing import sha256_bytes  # noqa: E402
 
 API = os.getenv("API_URL", "http://localhost:8000")
+AUTH = {"X-Admin-Token": os.getenv("ADMIN_TOKEN", "")}
 GREEN, RED, BOLD, END = "\033[92m", "\033[91m", "\033[1m", "\033[0m"
 
 
@@ -56,7 +57,7 @@ def main() -> int:
 
     step(f"1. upload {name} ({len(content)} bytes)", pause)
     print(f"local SHA-256 before upload: {local_hash}")
-    r = requests.post(f"{API}/files", files={"file": (name, content)}, timeout=15)
+    r = requests.post(headers=AUTH, url=f"{API}/files", files={"file": (name, content)}, timeout=15)
     print("HTTP", r.status_code)
     show(r.json())
     r.raise_for_status()
@@ -66,7 +67,7 @@ def main() -> int:
     show(requests.get(f"{API}/files/{file_id}", timeout=5).json()["file"])
 
     step("3. trigger backup worker and wait for verification", pause)
-    show(requests.post(f"{API}/files/{file_id}/backup", timeout=5).json())
+    show(requests.post(headers=AUTH, url=f"{API}/files/{file_id}/backup", timeout=5).json())
     for _ in range(60):
         details = requests.get(f"{API}/files/{file_id}", timeout=5).json()
         if any(b["verified"] for b in details["backups"]):
@@ -79,12 +80,12 @@ def main() -> int:
     show(requests.get(f"{API}/files/{file_id}/verify", timeout=10).json())
 
     step("4. simulate loss: delete the original (only allowed with a verified backup)", pause)
-    show(requests.delete(f"{API}/files/{file_id}/original", timeout=10).json())
+    show(requests.delete(headers=AUTH, url=f"{API}/files/{file_id}/original", timeout=10).json())
     r = requests.get(f"{API}/files/{file_id}/content", timeout=5)
     print(f"download after loss -> HTTP {r.status_code} {r.json()}")
 
     step("5. restore from the verified backup", pause)
-    restored = requests.post(f"{API}/files/{file_id}/restore", timeout=15).json()
+    restored = requests.post(headers=AUTH, url=f"{API}/files/{file_id}/restore", timeout=15).json()
     show(restored)
 
     step("6. download and prove byte-identical", pause)
