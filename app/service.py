@@ -23,7 +23,8 @@ ALLOWED_TYPES: dict[str, tuple[str, bytes | None]] = {
     ".csv": ("text/csv", None),
 }
 
-_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+# uploads get random UUID v4 ids; receipts get UUID v5 ids derived from the transfer id (deterministic)
+_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 
 
 class Storage(Protocol):
@@ -56,26 +57,26 @@ def safe_filename(name: str | None) -> str:
 
 class BackupService:
     def __init__(self, storage: Storage, catalogue: Catalogue, originals_bucket: str, backup_bucket: str,
-                 max_upload_bytes: int, auto_backup: bool = True):
+                 max_upload_bytes: int, auto_backup: bool = True, run_id: str = "local"):
         self.storage = storage
         self.catalogue = catalogue
         self.originals_bucket = originals_bucket
         self.backup_bucket = backup_bucket
         self.max_upload_bytes = max_upload_bytes
         self.auto_backup = auto_backup
+        self.run_id = run_id
 
     # ------------------------------------------------------------------ helpers
     def _file_or_404(self, file_id: str) -> dict[str, Any]:
         if not _UUID_RE.match(file_id or ""):
-            raise AppError(400, "invalid_file_id", "file_id must be a UUID v4.")
+            raise AppError(400, "invalid_file_id", "file_id must be a UUID.")
         record = self.catalogue.get_file(file_id)
         if record is None:
             raise AppError(404, "file_not_found", f"No file with id {file_id} in the catalogue.")
         return record
 
-    @staticmethod
-    def backup_key(file_id: str, sha256: str) -> str:
-        return f"backups/{file_id}/{sha256}"
+    def backup_key(self, file_id: str, sha256: str) -> str:
+        return f"backups/{self.run_id}/{file_id}/{sha256}"
 
     def _read_hash(self, bucket: str, key: str) -> tuple[bytes | None, str | None]:
         try:
@@ -85,7 +86,7 @@ class BackupService:
         return data, sha256_bytes(data)
 
     # ------------------------------------------------------------------ A3: upload
-    def upload(self, filename: str | None, data: bytes) -> dict[str, Any]:
+    def upload(self, filename: str | None, data: bytes, auto_backup: bool | None = None) -> dict[str, Any]:
         name = safe_filename(filename)
         if len(data) == 0:
             raise AppError(400, "empty_file", "The uploaded file is empty (0 bytes).")
@@ -100,22 +101,42 @@ class BackupService:
             raise AppError(415, "content_mismatch", f"File content does not look like a real {ext} file.")
 
         file_id = str(uuid.uuid4())
+        return self._store(file_id, name, data, content_type, self.auto_backup if auto_backup is None else auto_backup)
+
+    def _store(self, file_id: str, name: str, data: bytes, content_type: str, auto_backup: bool) -> dict[str, Any]:
         digest = sha256_bytes(data)
-        key = f"originals/{file_id}/{name}"
+        key = f"originals/{self.run_id}/{file_id}/{name}"
 
         # 1) store the original bytes in MinIO, 2) only then write the catalogue row.
-        self.storage.put_bytes(self.originals_bucket, key, data, content_type, {"sha256": digest, "file-id": file_id})
-        self.catalogue.insert_file({
-            "id": file_id, "original_name": name, "content_type": content_type, "size_bytes": len(data),
+        self.storage.put_bytes(self.originals_bucket, key, data, content_type, {"sha256": digest, "file-id": file_id, "run-id": self.run_id})
+        created = self.catalogue.insert_file_if_absent({
+            "id": file_id, "run_id": self.run_id, "original_name": name, "content_type": content_type, "size_bytes": len(data),
             "sha256": digest, "original_bucket": self.originals_bucket, "original_key": key, "status": "uploaded",
         })
-        self.catalogue.add_event(file_id, "uploaded", sha256=digest, size=len(data), key=key)
+        if created:
+            self.catalogue.add_event(file_id, "uploaded", sha256=digest, size=len(data), key=key)
 
         job = None
-        if self.auto_backup:
-            job, _ = self.catalogue.enqueue_job(file_id)
-            self.catalogue.add_event(file_id, "backup_job_enqueued", job_id=job["id"])
-        return {"file": self.catalogue.get_file(file_id), "backup_job": job}
+        if auto_backup:
+            job, job_created = self.catalogue.enqueue_job(file_id)
+            if job_created:
+                self.catalogue.add_event(file_id, "backup_job_enqueued", job_id=job["id"])
+        return {"file": self.catalogue.get_file(file_id), "backup_job": job, "created": created}
+
+    def store_generated(self, file_id: str, name: str, data: bytes, content_type: str = "text/plain") -> dict[str, Any]:
+        """Store a file the system generated itself (a receipt) under a FIXED id.
+
+        Idempotent: calling it again with the same id and the same bytes changes nothing.
+        If the catalogue already has this id, the original is NOT overwritten - a missing or
+        corrupted original must go through restore(), which checks hashes."""
+        digest = sha256_bytes(data)
+        existing = self.catalogue.get_file(file_id)
+        if existing is not None:
+            if existing["sha256"] != digest:
+                raise AppError(409, "generated_file_mismatch",
+                               f"File {file_id} exists with a different SHA-256; generation is not deterministic.")
+            return {"file": existing, "backup_job": None, "created": False}
+        return self._store(file_id, safe_filename(name), data, content_type, self.auto_backup)
 
     def get_details(self, file_id: str) -> dict[str, Any]:
         record = self._file_or_404(file_id)
@@ -127,13 +148,15 @@ class BackupService:
         }
 
     # ------------------------------------------------------------------ A3: backup
-    def request_backup(self, file_id: str) -> tuple[dict[str, Any], bool]:
+    def request_backup(self, file_id: str, slow_seconds: int = 0) -> tuple[dict[str, Any], bool]:
         record = self._file_or_404(file_id)
         if not self.storage.exists(record["original_bucket"], record["original_key"]):
             raise AppError(409, "original_missing", "The original is missing - restore it before taking a new backup.")
-        job, created = self.catalogue.enqueue_job(file_id)
+        if not 0 <= slow_seconds <= 120:
+            raise AppError(400, "bad_slow_seconds", "slow_seconds must be between 0 and 120.")
+        job, created = self.catalogue.enqueue_job(file_id, slow_seconds)
         if created:
-            self.catalogue.add_event(file_id, "backup_job_enqueued", job_id=job["id"])
+            self.catalogue.add_event(file_id, "backup_job_enqueued", job_id=job["id"], slow_seconds=slow_seconds)
         return job, created
 
     def run_backup(self, file_id: str) -> dict[str, Any]:

@@ -23,6 +23,7 @@ from typing import Any, Iterator
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS files (
     id              TEXT PRIMARY KEY,
+    run_id          TEXT NOT NULL DEFAULT 'local',
     original_name   TEXT NOT NULL,
     content_type    TEXT NOT NULL,
     size_bytes      INTEGER NOT NULL CHECK (size_bytes > 0),
@@ -55,6 +56,7 @@ CREATE TABLE IF NOT EXISTS backup_jobs (
     claimed_at  TEXT,
     finished_at TEXT,
     error       TEXT,
+    slow_seconds INTEGER NOT NULL DEFAULT 0,
     created_at  TEXT NOT NULL
 );
 
@@ -104,18 +106,38 @@ class Catalogue:
         with self.connect() as conn:
             conn.execute("PRAGMA journal_mode = WAL")  # API and worker can read/write concurrently
             conn.executescript(SCHEMA)
+            for alter in ("ALTER TABLE backup_jobs ADD COLUMN slow_seconds INTEGER NOT NULL DEFAULT 0",
+                          "ALTER TABLE files ADD COLUMN run_id TEXT NOT NULL DEFAULT 'local'"):
+                try:  # catalogue files created by the endterm version lack these columns
+                    conn.execute(alter)
+                except sqlite3.OperationalError:
+                    pass  # column already exists
 
     # ---------- files ----------
     def insert_file(self, record: dict[str, Any]) -> None:
+        record = {"run_id": "local", **record}
         now = utc_now()
         with self.connect() as conn:
             conn.execute(
-                """INSERT INTO files (id, original_name, content_type, size_bytes, sha256,
+                """INSERT INTO files (id, run_id, original_name, content_type, size_bytes, sha256,
                                       original_bucket, original_key, status, created_at, updated_at)
-                   VALUES (:id, :original_name, :content_type, :size_bytes, :sha256,
+                   VALUES (:id, :run_id, :original_name, :content_type, :size_bytes, :sha256,
                            :original_bucket, :original_key, :status, :now, :now)""",
                 {**record, "now": now},
             )
+
+    def insert_file_if_absent(self, record: dict[str, Any]) -> bool:
+        record = {"run_id": "local", **record}
+        now = utc_now()
+        with self.connect() as conn:
+            cur = conn.execute(
+                """INSERT OR IGNORE INTO files (id, run_id, original_name, content_type, size_bytes, sha256,
+                                      original_bucket, original_key, status, created_at, updated_at)
+                   VALUES (:id, :run_id, :original_name, :content_type, :size_bytes, :sha256,
+                           :original_bucket, :original_key, :status, :now, :now)""",
+                {**record, "now": now},
+            )
+            return cur.rowcount == 1
 
     def get_file(self, file_id: str) -> dict[str, Any] | None:
         with self.connect() as conn:
@@ -153,7 +175,7 @@ class Catalogue:
             ).fetchone())
 
     # ---------- jobs ----------
-    def enqueue_job(self, file_id: str) -> tuple[dict[str, Any], bool]:
+    def enqueue_job(self, file_id: str, slow_seconds: int = 0) -> tuple[dict[str, Any], bool]:
         """Create a pending backup job unless one is already pending/running.
 
         Returns (job, created).
@@ -169,8 +191,8 @@ class Catalogue:
                     conn.execute("COMMIT")
                     return dict(existing), False
                 cur = conn.execute(
-                    "INSERT INTO backup_jobs (file_id, status, created_at) VALUES (?, 'pending', ?)",
-                    (file_id, utc_now()),
+                    "INSERT INTO backup_jobs (file_id, status, slow_seconds, created_at) VALUES (?, 'pending', ?, ?)",
+                    (file_id, slow_seconds, utc_now()),
                 )
                 job = conn.execute("SELECT * FROM backup_jobs WHERE id = ?", (cur.lastrowid,)).fetchone()
                 conn.execute("COMMIT")
@@ -198,20 +220,32 @@ class Catalogue:
             ).fetchone()
             return _row(row)
 
-    def finish_job(self, job_id: int, status: str, error: str | None = None) -> None:
+    def finish_job(self, job_id: int, status: str, error: str | None = None,
+                   worker_id: str | None = None, attempt: int | None = None) -> bool:
+        """Mark a job done/failed. With worker_id + attempt the update is fenced: it only
+        succeeds if this worker still owns this attempt (see PgCatalogue.finish_job)."""
+        sql = "UPDATE backup_jobs SET status = ?, error = ?, finished_at = ? WHERE id = ?"
+        params: list[Any] = [status, error, utc_now(), job_id]
+        if worker_id is not None:
+            sql += " AND claimed_by = ? AND attempts = ? AND status = 'running'"
+            params += [worker_id, attempt]
         with self.connect() as conn:
-            conn.execute(
-                "UPDATE backup_jobs SET status = ?, error = ?, finished_at = ? WHERE id = ?",
-                (status, error, utc_now(), job_id),
-            )
+            return conn.execute(sql, params).rowcount == 1
 
-    def release_job(self, job_id: int, error: str) -> None:
+    def release_job(self, job_id: int, error: str, worker_id: str | None = None, attempt: int | None = None) -> bool:
         """Put a job back to 'pending' so it is retried."""
+        sql = "UPDATE backup_jobs SET status = 'pending', error = ?, claimed_by = NULL, claimed_at = NULL WHERE id = ?"
+        params: list[Any] = [error, job_id]
+        if worker_id is not None:
+            sql += " AND claimed_by = ? AND attempts = ? AND status = 'running'"
+            params += [worker_id, attempt]
         with self.connect() as conn:
-            conn.execute(
-                "UPDATE backup_jobs SET status = 'pending', error = ?, claimed_by = NULL, claimed_at = NULL WHERE id = ?",
-                (error, job_id),
-            )
+            return conn.execute(sql, params).rowcount == 1
+
+    def job_counts(self) -> dict[str, int]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT status, COUNT(*) AS n FROM backup_jobs GROUP BY status").fetchall()
+            return {r["status"]: int(r["n"]) for r in rows}
 
     def get_job(self, job_id: int) -> dict[str, Any] | None:
         with self.connect() as conn:
